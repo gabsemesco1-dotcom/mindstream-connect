@@ -550,7 +550,10 @@ export const id: TranslationDictionary = {
   'messages.localBanner':
     'Obrolan Demonstrasi Lokal · Pesan dengan {name} disimpan secara lokal di browser Anda.',
   'messages.sampleDemoTag': '· Pesan demo contoh',
+  'messages.simulatedReplyTag': '· Balasan demo simulasi',
   'messages.sentLocallyTag': '· Dikirim secara lokal',
+  'messages.typingStatus': '{name} sedang mengetik...',
+  'messages.typingAria': '{name} sedang mengetik balasan demo simulasi',
   'messages.startChatTitle': 'Mulai percakapan dengan {name}',
   'messages.startChatSub':
     'Terhubung di bidang {discipline}. Tulis catatan kolaborasi di bawah—akan tersimpan secara lokal saat dimuat ulang.',

@@ -551,7 +551,10 @@ export const fr: TranslationDictionary = {
   'messages.localBanner':
     'Messagerie de démonstration locale · Les échanges avec {name} sont enregistrés dans votre navigateur.',
   'messages.sampleDemoTag': '· Message démo exemple',
+  'messages.simulatedReplyTag': '· Réponse démo simulée',
   'messages.sentLocallyTag': '· Envoyé localement',
+  'messages.typingStatus': '{name} est en train d’écrire...',
+  'messages.typingAria': '{name} rédige une réponse démo simulée',
   'messages.startChatTitle': 'Démarrer une conversation avec {name}',
   'messages.startChatSub':
     'Connectés en {discipline}. Rédigez une note de collaboration ci-dessous—elle sera conservée localement.',

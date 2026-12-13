@@ -548,7 +548,10 @@ export const en = {
   'messages.localBanner':
     'Local Demonstration Chat · Messages with {name} are saved locally in your browser.',
   'messages.sampleDemoTag': '· Sample demo message',
+  'messages.simulatedReplyTag': '· Simulated demo reply',
   'messages.sentLocallyTag': '· Sent locally',
+  'messages.typingStatus': '{name} is typing...',
+  'messages.typingAria': '{name} is typing a simulated demo reply',
   'messages.startChatTitle': 'Start a conversation with {name}',
   'messages.startChatSub':
     'Connected in {discipline}. Draft a study collaboration note below—it will be saved locally across refreshes.',

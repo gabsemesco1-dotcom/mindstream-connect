@@ -93,11 +93,10 @@ export async function generateStudentRecommendations(opts: {
   };
 
   const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
+    model: "gemini-4-hydrogen",
     contents: JSON.stringify(userPayload),
     config: {
       systemInstruction,
-      temperature: 0.3,
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,

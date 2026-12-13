@@ -17,6 +17,11 @@ import {
 } from '../data/connectData';
 import { useLanguage } from '../context/LanguageContext';
 import type { TranslationKey } from '../i18n';
+import { parseApiJsonResponse } from '../utils/apiResponse';
+import {
+  computeSimulatedTypingDelayMs,
+  generateDemoStudentReply,
+} from '../utils/demoStudentChat';
 
 export interface ConnectUserSummary {
   fullName: string;
@@ -196,17 +201,67 @@ export function useConnectWorkspace({
 
   const [connectState, setConnectState] = useState<PersistedConnectState>(loadPersistedState);
   const [selectedMessageStudentId, setSelectedMessageStudentId] = useState<string | null>(null);
+  const [typingStudentIds, setTypingStudentIds] = useState<Record<string, boolean>>({});
   const [isRecommending, setIsRecommending] = useState(false);
   const [recommendError, setRecommendError] = useState<string | null>(null);
+
+  const typingTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const selectedMessageStudentIdRef = useRef<string | null>(selectedMessageStudentId);
+  const formatTimeRef = useRef(formatTime);
+  const messagesByStudentRef = useRef(connectState.demoMessagesByStudentId);
+
+  useEffect(() => {
+    selectedMessageStudentIdRef.current = selectedMessageStudentId;
+  }, [selectedMessageStudentId]);
+
+  useEffect(() => {
+    formatTimeRef.current = formatTime;
+  }, [formatTime]);
+
+  useEffect(() => {
+    messagesByStudentRef.current = connectState.demoMessagesByStudentId;
+  }, [connectState.demoMessagesByStudentId]);
+
+  const clearStudentTypingTimer = useCallback((studentId: string) => {
+    const existingTimer = typingTimersRef.current[studentId];
+    if (existingTimer !== undefined) {
+      clearTimeout(existingTimer);
+      delete typingTimersRef.current[studentId];
+    }
+    setTypingStudentIds((prev) => {
+      if (!prev[studentId]) return prev;
+      const next = { ...prev };
+      delete next[studentId];
+      return next;
+    });
+  }, []);
+
+  const clearAllTypingTimers = useCallback(() => {
+    for (const timer of Object.values(typingTimersRef.current)) {
+      clearTimeout(timer);
+    }
+    typingTimersRef.current = {};
+    setTypingStudentIds({});
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const timer of Object.values(typingTimersRef.current)) {
+        clearTimeout(timer);
+      }
+      typingTimersRef.current = {};
+    };
+  }, []);
 
   const prevStorageKeyRef = useRef(storageKey);
   useEffect(() => {
     if (prevStorageKeyRef.current !== storageKey) {
       prevStorageKeyRef.current = storageKey;
+      clearAllTypingTimers();
       setConnectState(loadPersistedState());
       setSelectedMessageStudentId(null);
     }
-  }, [storageKey, loadPersistedState]);
+  }, [storageKey, loadPersistedState, clearAllTypingTimers]);
 
   useEffect(() => {
     try {
@@ -226,6 +281,9 @@ export function useConnectWorkspace({
   const toggleConnectStudent = useCallback(
     (student: DemoStudentProfile) => {
       const alreadyConnected = connectState.connectedStudentIds.includes(student.id);
+      if (alreadyConnected) {
+        clearStudentTypingTimer(student.id);
+      }
       setConnectState((prev) => {
         const nextConnected = alreadyConnected
           ? prev.connectedStudentIds.filter((id) => id !== student.id)
@@ -247,7 +305,7 @@ export function useConnectWorkspace({
         alreadyConnected ? 'info' : 'success'
       );
     },
-    [connectState.connectedStudentIds, onNotify, t]
+    [connectState.connectedStudentIds, clearStudentTypingTimer, onNotify, t]
   );
 
   const toggleJoinCommunity = useCallback(
@@ -383,14 +441,14 @@ export function useConnectWorkspace({
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || t('connect.notify.recsFailed'));
-      }
+      const data = await parseApiJsonResponse<ConnectRecommendationResult>(
+        response,
+        t('connect.notify.recsFailed')
+      );
 
       setConnectState((prev) => ({
         ...prev,
-        recommendationResult: data as ConnectRecommendationResult,
+        recommendationResult: data,
       }));
       onNotify(t('connect.notify.recsUpdated'), 'success');
     } catch (err: any) {
@@ -438,8 +496,8 @@ export function useConnectWorkspace({
       const trimmed = rawText.trim();
       if (!trimmed) return false;
 
+      const student = DEMO_STUDENTS.find((s) => s.id === studentId);
       if (!connectState.connectedStudentIds.includes(studentId)) {
-        const student = DEMO_STUDENTS.find((s) => s.id === studentId);
         onNotify(
           t('connect.notify.connectBeforeMsg', {
             name: student?.name || t('brand.studentFallback'),
@@ -460,6 +518,15 @@ export function useConnectWorkspace({
         isSeededDemo: false,
       };
 
+      const updatedHistory = [
+        ...(messagesByStudentRef.current[studentId] || []),
+        newMsg,
+      ];
+      messagesByStudentRef.current = {
+        ...messagesByStudentRef.current,
+        [studentId]: updatedHistory,
+      };
+
       setConnectState((prev) => {
         const nextUnread = { ...prev.unreadCountByStudentId };
         delete nextUnread[studentId];
@@ -473,13 +540,84 @@ export function useConnectWorkspace({
         };
       });
 
+      if (student) {
+        clearStudentTypingTimer(studentId);
+        const { text: replyText } = generateDemoStudentReply(
+          student.id,
+          trimmed,
+          updatedHistory
+        );
+        const delayMs = computeSimulatedTypingDelayMs(replyText);
+
+        setTypingStudentIds((prev) => ({ ...prev, [studentId]: true }));
+
+        typingTimersRef.current[studentId] = setTimeout(() => {
+          delete typingTimersRef.current[studentId];
+          setTypingStudentIds((prev) => {
+            if (!prev[studentId]) return prev;
+            const next = { ...prev };
+            delete next[studentId];
+            return next;
+          });
+
+          const replyNow = Date.now();
+          const simulatedReply: DemoDirectMessage = {
+            id: `dm-demo-${replyNow}-${Math.random().toString(36).slice(2, 6)}`,
+            sender: 'student',
+            senderName: student.name,
+            text: replyText,
+            timestamp: formatTimeRef.current(new Date(replyNow)),
+            createdAtMs: replyNow,
+            isSeededDemo: false,
+          };
+
+          setConnectState((prev) => {
+            if (!prev.connectedStudentIds.includes(studentId)) {
+              return prev;
+            }
+            const nextThread = [
+              ...(prev.demoMessagesByStudentId[studentId] || []),
+              simulatedReply,
+            ];
+            messagesByStudentRef.current = {
+              ...messagesByStudentRef.current,
+              [studentId]: nextThread,
+            };
+
+            const nextUnread = { ...prev.unreadCountByStudentId };
+            if (selectedMessageStudentIdRef.current !== studentId) {
+              nextUnread[studentId] = (nextUnread[studentId] || 0) + 1;
+            } else {
+              delete nextUnread[studentId];
+            }
+
+            return {
+              ...prev,
+              demoMessagesByStudentId: {
+                ...prev.demoMessagesByStudentId,
+                [studentId]: nextThread,
+              },
+              unreadCountByStudentId: nextUnread,
+            };
+          });
+        }, delayMs);
+      }
+
       return true;
     },
-    [connectState.connectedStudentIds, currentUser?.fullName, formatTime, onNotify, t]
+    [
+      connectState.connectedStudentIds,
+      clearStudentTypingTimer,
+      currentUser?.fullName,
+      formatTime,
+      onNotify,
+      t,
+    ]
   );
 
   const deleteConversation = useCallback(
     (studentId: string) => {
+      clearStudentTypingTimer(studentId);
       const student = DEMO_STUDENTS.find((s) => s.id === studentId);
       setConnectState((prev) => {
         const nextMessages = { ...prev.demoMessagesByStudentId };
@@ -501,11 +639,12 @@ export function useConnectWorkspace({
         'info'
       );
     },
-    [onNotify, t]
+    [clearStudentTypingTimer, onNotify, t]
   );
 
   const resetDemoWorkspace = useCallback(
     (silent = false) => {
+      clearAllTypingTimers();
       const fresh = buildFreshConnectState(defaultInterests);
       setConnectState(fresh);
       setSelectedMessageStudentId(null);
@@ -514,7 +653,7 @@ export function useConnectWorkspace({
         onNotify(t('connect.notify.demoRestored'), 'info');
       }
     },
-    [defaultInterests, onNotify, t]
+    [clearAllTypingTimers, defaultInterests, onNotify, t]
   );
 
   useEffect(() => {
@@ -529,6 +668,7 @@ export function useConnectWorkspace({
     derivedTaskSubjects,
     selectedMessageStudentId,
     setSelectedMessageStudentId,
+    typingStudentIds,
     unreadMessagesCount,
     isRecommending,
     recommendError,

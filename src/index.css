@@ -169,6 +169,185 @@ html:not(.dark) .ms-ambient-backdrop {
   }
 }
 
+/* ============================================================================
+   MindStream Connect Micro-Interactions (Light, GPU-friendly, Accessible)
+   ============================================================================ */
+
+/* Interactive cards: gentle lift & electric-blue glow on fine-pointer hover */
+.ms-card-interactive {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
+}
+
+button.ms-card-interactive:not(:disabled):active,
+a.ms-card-interactive:active {
+  transform: scale(0.992);
+}
+
+/* Interactive buttons & pill-free controls */
+.ms-btn-interactive {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.ms-btn-interactive:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+.ms-btn-primary {
+  box-shadow: 0 4px 16px -4px rgba(37, 99, 235, 0.36);
+}
+
+/* Sidebar & navigation items */
+.ms-nav-item {
+  position: relative;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 160ms ease;
+}
+
+.ms-nav-item:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.ms-nav-item-active {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 6px 20px -10px var(--ms-accent-glow);
+}
+
+/* Restrained interactive icons */
+.ms-icon-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.ms-icon-nudge {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Panel, dialog, menu, and expandable section entrances */
+@keyframes ms-panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ms-panel-enter {
+  animation: ms-panel-reveal 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Calm 3-dot typing indicator for simulated demo replies */
+@keyframes ms-typing-dot {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.38;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.ms-typing-dot {
+  animation: ms-typing-dot 1.2s ease-in-out infinite;
+}
+
+.ms-typing-dot:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.ms-typing-dot:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+/* Hover-capable devices only (keeps touchscreens free of sticky hover states) */
+@media (hover: hover) and (pointer: fine) {
+  .ms-card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--ms-border-strong);
+    box-shadow:
+      0 12px 32px -14px var(--ms-accent-glow),
+      0 0 0 1px rgba(59, 130, 246, 0.14),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .ms-btn-interactive:not(:disabled):hover {
+    border-color: var(--ms-border-strong);
+  }
+
+  .ms-btn-primary:not(:disabled):hover {
+    box-shadow: 0 8px 24px -4px rgba(59, 130, 246, 0.48);
+  }
+
+  .ms-nav-item:not(.ms-nav-item-active):hover {
+    transform: translateX(2px);
+  }
+
+  .ms-nav-item:hover .ms-icon-interactive,
+  .ms-btn-interactive:not(:disabled):hover .ms-icon-interactive,
+  .group:hover .ms-icon-interactive {
+    transform: scale(1.08);
+  }
+
+  .ms-btn-interactive:not(:disabled):hover .ms-icon-nudge,
+  .ms-card-interactive:hover .ms-icon-nudge,
+  .group:hover .ms-icon-nudge {
+    transform: translateX(3px);
+  }
+}
+
+/* Strict reduced-motion safeguard */
+@media (prefers-reduced-motion: reduce) {
+  .ms-card-interactive,
+  .ms-btn-interactive,
+  .ms-nav-item,
+  .ms-icon-interactive,
+  .ms-icon-nudge {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease !important;
+    transform: none !important;
+  }
+
+  .ms-card-interactive:hover,
+  .ms-card-interactive:active,
+  .ms-btn-interactive:active,
+  .ms-nav-item:hover,
+  .ms-nav-item:active,
+  .ms-nav-item:hover .ms-icon-interactive,
+  .ms-btn-interactive:hover .ms-icon-interactive,
+  .ms-btn-interactive:hover .ms-icon-nudge,
+  .ms-card-interactive:hover .ms-icon-nudge {
+    transform: none !important;
+  }
+
+  .ms-panel-enter {
+    animation: none !important;
+  }
+
+  .ms-typing-dot {
+    animation: none !important;
+    opacity: 0.75 !important;
+  }
+}
+
 /* Hide scrollbars cleanly */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

@@ -550,7 +550,10 @@ export const es: TranslationDictionary = {
   'messages.localBanner':
     'Chat de demostración local · Los mensajes con {name} se guardan localmente en tu navegador.',
   'messages.sampleDemoTag': '· Mensaje demo de ejemplo',
+  'messages.simulatedReplyTag': '· Respuesta demo simulada',
   'messages.sentLocallyTag': '· Enviado localmente',
+  'messages.typingStatus': '{name} está escribiendo...',
+  'messages.typingAria': '{name} está escribiendo una respuesta demo simulada',
   'messages.startChatTitle': 'Inicia una conversación con {name}',
   'messages.startChatSub':
     'Conectados en {discipline}. Escribe una nota de colaboración abajo; se guardará localmente entre recargas.',

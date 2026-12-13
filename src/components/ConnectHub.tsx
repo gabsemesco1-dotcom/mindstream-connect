@@ -236,9 +236,9 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                   void handleRunAiMatchmaker();
                 }
               }}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold transition-all active:scale-[0.98] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+              className="ms-btn-interactive ms-btn-primary min-h-[42px] px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="ms-icon-interactive w-3.5 h-3.5" />
               <span>{t('connect.aiMatchBtn')}</span>
             </button>
 
@@ -248,7 +248,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                 setActiveSection('feed');
                 setIsComposerOpen(true);
               }}
-              className="min-h-[42px] px-4 py-2 rounded-xl ms-subtle hover:bg-black/[0.04] dark:hover:bg-white/[0.07] text-[var(--ms-text)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="ms-btn-interactive min-h-[42px] px-4 py-2 rounded-xl ms-subtle hover:bg-black/[0.04] dark:hover:bg-white/[0.07] text-[var(--ms-text)] text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
             >
               {t('connect.createPostBtn')}
             </button>
@@ -256,10 +256,10 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
             <button
               type="button"
               onClick={() => handleResetDemoWorkspace(false)}
-              className="min-h-[42px] px-3 py-2 rounded-xl text-xs font-medium text-[var(--ms-text-muted)] hover:text-[var(--ms-text)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="ms-btn-interactive min-h-[42px] px-3 py-2 rounded-xl text-xs font-medium text-[var(--ms-text-muted)] hover:text-[var(--ms-text)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               title={t('connect.resetDemoTooltip')}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="ms-icon-interactive w-3.5 h-3.5" />
               <span>{t('connect.resetDemoBtn')}</span>
             </button>
           </div>
@@ -303,9 +303,9 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveSection(tab.id)}
-              className={`min-h-[40px] px-4 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`ms-btn-interactive min-h-[40px] px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 ${
                 activeSection === tab.id
-                  ? 'bg-[#2563eb] text-white'
+                  ? 'bg-[#2563eb] text-white shadow-[0_2px_12px_rgba(37,99,235,0.3)]'
                   : 'text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)]'
               }`}
             >
@@ -377,7 +377,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
               <button
                 type="button"
                 onClick={() => setIsComposerOpen((prev) => !prev)}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="ms-btn-interactive ms-btn-primary min-h-[42px] px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 {isComposerOpen ? t('connect.feed.closeComposer') : t('connect.feed.newPost')}
               </button>
@@ -467,7 +467,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                 return (
                   <article
                     key={post.id}
-                    className="ms-glass rounded-2xl p-4 sm:p-6 space-y-4 hover:border-[var(--ms-border-strong)] transition-colors"
+                    className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-6 space-y-4"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -518,14 +518,14 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleLike(post.id)}
-                          className={`inline-flex items-center gap-1.5 min-h-[40px] py-1 text-xs font-medium transition-colors cursor-pointer ${
+                          className={`ms-btn-interactive inline-flex items-center gap-1.5 min-h-[40px] py-1 text-xs font-medium cursor-pointer ${
                             post.likedByCurrentUser
                               ? 'text-rose-500 dark:text-rose-400'
                               : 'text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)]'
                           }`}
                         >
                           <Heart
-                            className={`w-4 h-4 ${post.likedByCurrentUser ? 'fill-current' : ''}`}
+                            className={`ms-icon-interactive w-4 h-4 ${post.likedByCurrentUser ? 'fill-current' : ''}`}
                           />
                           <span className="font-mono-tabular">{formatNumber(post.likes)}</span>
                           <span>{post.likes === 1 ? t('connect.feed.likeOne') : t('connect.feed.likeOther')}</span>
@@ -539,9 +539,9 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                               [post.id]: !prev[post.id],
                             }))
                           }
-                          className="inline-flex items-center gap-1.5 min-h-[40px] py-1 text-xs font-medium text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] transition-colors cursor-pointer"
+                          className="ms-btn-interactive inline-flex items-center gap-1.5 min-h-[40px] py-1 text-xs font-medium text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] cursor-pointer"
                         >
-                          <MessageSquare className="w-4 h-4" />
+                          <MessageSquare className="ms-icon-interactive w-4 h-4" />
                           <span className="font-mono-tabular">{formatNumber(post.comments.length)}</span>
                           <span>
                             {post.comments.length === 1
@@ -555,7 +555,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                         <button
                           type="button"
                           onClick={() => openDemoStudentById(post.authorId)}
-                          className="min-h-[40px] inline-flex items-center text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer whitespace-nowrap"
+                          className="ms-btn-interactive min-h-[40px] inline-flex items-center text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer whitespace-nowrap"
                         >
                           {t('connect.feed.viewProfile')}
                         </button>
@@ -564,7 +564,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
 
                     {/* Expandable Comments */}
                     {isCommentsOpen && (
-                      <div className="pt-3 border-t border-[var(--ms-border)] space-y-3">
+                      <div className="ms-panel-enter pt-3 border-t border-[var(--ms-border)] space-y-3">
                         {post.comments.length > 0 ? (
                           <div className="space-y-3">
                             {post.comments.map((comment) => (
@@ -704,7 +704,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                 return (
                   <article
                     key={student.id}
-                    className="ms-glass rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4 hover:border-[var(--ms-border-strong)] transition-colors"
+                    className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
@@ -751,7 +751,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                       <button
                         type="button"
                         onClick={() => setSelectedStudent(student)}
-                        className="min-h-[40px] inline-flex items-center text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer whitespace-nowrap"
+                        className="ms-btn-interactive min-h-[40px] inline-flex items-center text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer whitespace-nowrap"
                       >
                         {t('connect.discover.viewFullProfile')}
                       </button>
@@ -761,9 +761,9 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                           <button
                             type="button"
                             onClick={() => onStartConversation(student.id)}
-                            className="min-h-[40px] px-3 py-1.5 rounded-xl ms-subtle hover:border-[var(--ms-border-strong)] text-xs font-semibold text-[var(--ms-accent-bright)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            className="ms-btn-interactive min-h-[40px] px-3 py-1.5 rounded-xl ms-subtle text-xs font-semibold text-[var(--ms-accent-bright)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
-                            <MessageSquare className="w-3.5 h-3.5" />
+                            <MessageSquare className="ms-icon-interactive w-3.5 h-3.5" />
                             <span>{t('connect.discover.message')}</span>
                           </button>
                         )}
@@ -771,20 +771,20 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                         <button
                           type="button"
                           onClick={() => toggleConnectStudent(student)}
-                          className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`ms-btn-interactive min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                             isConnected
                               ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                              : 'bg-[#2563eb] hover:bg-[#3b82f6] text-white'
+                              : 'ms-btn-primary bg-[#2563eb] hover:bg-[#3b82f6] text-white'
                           }`}
                         >
                           {isConnected ? (
                             <>
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="ms-icon-interactive w-3.5 h-3.5" />
                               <span>{t('connect.discover.connected')}</span>
                             </>
                           ) : (
                             <>
-                              <UserPlus className="w-3.5 h-3.5" />
+                              <UserPlus className="ms-icon-interactive w-3.5 h-3.5" />
                               <span>{t('connect.discover.connectDemo')}</span>
                             </>
                           )}
@@ -831,7 +831,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
             return (
               <article
                 key={comm.id}
-                className="ms-glass rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5 hover:border-[var(--ms-border-strong)] transition-colors"
+                className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5"
               >
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ms-text-muted)] font-mono-tabular">
@@ -876,19 +876,19 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                       setFeedCommunityFilter(comm.id);
                       setActiveSection('feed');
                     }}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer whitespace-nowrap"
+                    className="ms-btn-interactive min-h-[40px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer whitespace-nowrap"
                   >
                     <span>{t('connect.communities.browsePosts')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="ms-icon-nudge w-3.5 h-3.5" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => toggleJoinCommunity(comm.id)}
-                    className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`ms-btn-interactive min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap ${
                       isJoined
                         ? 'ms-subtle text-[var(--ms-text)] hover:bg-rose-500/10 hover:text-rose-500 dark:hover:text-rose-400'
-                        : 'bg-[#2563eb] hover:bg-[#3b82f6] text-white'
+                        : 'ms-btn-primary bg-[#2563eb] hover:bg-[#3b82f6] text-white'
                     }`}
                   >
                     {isJoined ? t('connect.communities.joined') : t('connect.communities.join')}
@@ -1003,7 +1003,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                   return (
                     <article
                       key={student.id}
-                      className="ms-glass rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4 hover:border-[var(--ms-border-strong)] transition-colors"
+                      className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-3">
                         <div className="flex items-center gap-3">
@@ -1048,7 +1048,7 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedStudent(student)}
-                          className="min-h-[40px] inline-flex items-center text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer"
+                          className="ms-btn-interactive min-h-[40px] inline-flex items-center text-xs font-medium text-[var(--ms-accent-bright)] hover:underline cursor-pointer"
                         >
                           {t('connect.feed.viewProfile')}
                         </button>
@@ -1057,29 +1057,29 @@ export const ConnectHub: React.FC<ConnectHubProps> = ({
                             <button
                               type="button"
                               onClick={() => onStartConversation(student.id)}
-                              className="min-h-[40px] px-3 py-1.5 rounded-xl ms-subtle hover:border-[var(--ms-border-strong)] text-xs font-semibold text-[var(--ms-accent-bright)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="ms-btn-interactive min-h-[40px] px-3 py-1.5 rounded-xl ms-subtle text-xs font-semibold text-[var(--ms-accent-bright)] inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <MessageSquare className="w-3.5 h-3.5" />
+                              <MessageSquare className="ms-icon-interactive w-3.5 h-3.5" />
                               <span>{t('connect.discover.message')}</span>
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => toggleConnectStudent(student)}
-                            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                            className={`ms-btn-interactive min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                               isConnected
                                 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                                : 'bg-[#2563eb] hover:bg-[#3b82f6] text-white'
+                                : 'ms-btn-primary bg-[#2563eb] hover:bg-[#3b82f6] text-white'
                             }`}
                           >
                             {isConnected ? (
                               <>
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="ms-icon-interactive w-3.5 h-3.5" />
                                 <span>{t('connect.discover.connected')}</span>
                               </>
                             ) : (
                               <>
-                                <UserPlus className="w-3.5 h-3.5" />
+                                <UserPlus className="ms-icon-interactive w-3.5 h-3.5" />
                                 <span>{t('connect.discover.connectDemo')}</span>
                               </>
                             )}

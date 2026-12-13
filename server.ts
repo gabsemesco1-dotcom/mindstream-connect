@@ -1,6 +1,6 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import dotenv from "dotenv";
 import {
@@ -20,30 +20,106 @@ import { synthesizeGeminiSpeech } from "./server/tts";
 
 dotenv.config();
 
-if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim() !== "") {
-  console.log("Gemini key found");
+if (process.env.MINDSTREAM_GEMINI_KEY && process.env.MINDSTREAM_GEMINI_KEY.trim() !== "") {
+  console.log("MindStream Gemini key found");
 } else {
-  console.log("Gemini key missing");
+  console.log("MindStream Gemini key missing");
 }
 
-// Lazy initialize Gemini client to prevent startup crash if key is missing
+// Lazy initialize Gemini client and refresh automatically if MINDSTREAM_GEMINI_KEY changes
 let aiClient: GoogleGenAI | null = null;
+let cachedApiKey: string | null = null;
 function getGeminiClient(): GoogleGenAI {
-  if (!aiClient) {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key || key === "MY_GEMINI_API_KEY" || key === "") {
-      throw new Error("GEMINI_API_KEY environment variable is not set or invalid.");
-    }
+  const key = process.env.MINDSTREAM_GEMINI_KEY?.trim();
+  if (!key || key === "MY_GEMINI_API_KEY" || key === "your_gemini_api_key_here") {
+    throw new Error("MINDSTREAM_GEMINI_KEY environment variable is not set or invalid.");
+  }
+  if (!aiClient || cachedApiKey !== key) {
     aiClient = new GoogleGenAI({
       apiKey: key,
       httpOptions: {
         headers: {
-          'User-Agent': 'aistudio-build',
-        }
-      }
+          "User-Agent": "aistudio-build",
+        },
+      },
     });
+    cachedApiKey = key;
   }
   return aiClient;
+}
+
+function sendGeminiJsonError(
+  res: express.Response,
+  error: any,
+  defaultMessage: string,
+  extraBody: Record<string, unknown> = {}
+) {
+  const rawStatus = error?.status || error?.statusCode || error?.response?.status;
+  const rawMsg = String(error?.message || "");
+  const lowerMsg = rawMsg.toLowerCase();
+
+  if (lowerMsg.includes("mindstream_gemini_key")) {
+    // Use 500 rather than 503 so reverse proxies (proxy_intercept_errors) do not replace JSON with warmup HTML.
+    res.status(500).json({
+      error: "MINDSTREAM_GEMINI_KEY is not configured. Please set it in Settings > Secrets.",
+      code: "GEMINI_KEY_MISSING",
+      ...extraBody,
+    });
+    return;
+  }
+
+  if (
+    rawStatus === 403 ||
+    rawStatus === "403" ||
+    lowerMsg.includes("permission_denied")
+  ) {
+    const isBillingOrFreeTier =
+      lowerMsg.includes("free tier is not available") ||
+      lowerMsg.includes("billing") ||
+      lowerMsg.includes("paid tier");
+    // Use 500 rather than 403 so reverse proxies do not replace JSON with an HTML 403 Forbidden page.
+    res.status(500).json({
+      error: isBillingOrFreeTier
+        ? "Gemini API access is not enabled on the current project's free tier. Please link billing or select a billing-enabled API key in Settings > Secrets."
+        : "Gemini API authorization failed. Please verify your MINDSTREAM_GEMINI_KEY permissions in Settings > Secrets.",
+      code: isBillingOrFreeTier ? "GEMINI_BILLING_REQUIRED" : "GEMINI_PERMISSION_DENIED",
+      ...extraBody,
+    });
+    return;
+  }
+
+  if (rawStatus === 400 || rawStatus === "400" || lowerMsg.includes("api_key_invalid")) {
+    res.status(400).json({
+      error: "Gemini API request or key is invalid. Please verify your MINDSTREAM_GEMINI_KEY in Settings > Secrets.",
+      code: "GEMINI_INVALID_REQUEST",
+      ...extraBody,
+    });
+    return;
+  }
+
+  if (rawStatus === 404 || rawStatus === "404" || lowerMsg.includes("not_found")) {
+    res.status(500).json({
+      error: "The configured Gemini model could not be found or is unavailable for this API key.",
+      code: "GEMINI_MODEL_NOT_FOUND",
+      ...extraBody,
+    });
+    return;
+  }
+
+  if (rawStatus === 429 || rawStatus === "429" || lowerMsg.includes("resource_exhausted")) {
+    res.status(429).json({
+      error: "Gemini API rate limit or quota reached. Please wait a moment or check your billing quota in Settings > Secrets.",
+      code: "GEMINI_RATE_LIMIT",
+      ...extraBody,
+    });
+    return;
+  }
+
+  res.status(500).json({
+    error: defaultMessage,
+    code: "GEMINI_API_ERROR",
+    ...extraBody,
+  });
 }
 
 async function generateWithRetry(
@@ -81,8 +157,10 @@ async function generateWithRetry(
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const parsedPort = Number(process.env.PORT);
+  const PORT = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
 
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "1mb" }));
 
   // API endpoint for server-side Gemini Study Assistant & Task Operations
@@ -106,9 +184,7 @@ async function startServer() {
         ai = getGeminiClient();
       } catch (err: any) {
         console.warn("Gemini Client init issue:", err.message);
-        res.status(503).json({
-          error: "GEMINI_API_KEY is not configured. Please set it in Settings > Secrets.",
-        });
+        sendGeminiJsonError(res, err, "MINDSTREAM_GEMINI_KEY is not configured. Please set it in Settings > Secrets.");
         return;
       }
 
@@ -166,11 +242,10 @@ async function startServer() {
 
       for (let round = 0; round < maxToolRounds; round++) {
         response = await generateWithRetry(ai, {
-          model: "gemini-2.5-flash",
+          model: "gemini-4-hydrogen",
           contents: loopContents,
           config: {
             systemInstruction,
-            temperature: 0.3,
             tools: [{ functionDeclarations: TASK_TOOL_DECLARATIONS }],
           },
         });
@@ -242,23 +317,11 @@ async function startServer() {
       });
     } catch (error: any) {
       console.error("Gemini API Error:", error);
-      const status = error?.status || error?.statusCode || error?.response?.status;
-      if (status === 400 || status === 403) {
-        res.status(status).json({
-          error:
-            "Gemini API authorization failed. Please verify your GEMINI_API_KEY in Settings > Secrets.",
-        });
-        return;
-      }
-      if (status === 429) {
-        res.status(429).json({
-          error: "Gemini API rate limit reached. Please try again shortly.",
-        });
-        return;
-      }
-      res.status(500).json({
-        error: "An unexpected error occurred connecting to Gemini. Please try again.",
-      });
+      sendGeminiJsonError(
+        res,
+        error,
+        "An unexpected error occurred connecting to Gemini. Please try again."
+      );
     }
   });
 
@@ -300,9 +363,7 @@ async function startServer() {
         ai = getGeminiClient();
       } catch (err: any) {
         console.warn("Gemini Client init issue:", err.message);
-        res.status(503).json({
-          error: "GEMINI_API_KEY is not configured. Please set it in Settings > Secrets.",
-        });
+        sendGeminiJsonError(res, err, "MINDSTREAM_GEMINI_KEY is not configured. Please set it in Settings > Secrets.");
         return;
       }
 
@@ -318,22 +379,11 @@ async function startServer() {
       res.json(result);
     } catch (error: any) {
       console.error("Gemini Recommendation Error:", error);
-      const status = error?.status || error?.statusCode || error?.response?.status;
-      if (status === 400 || status === 403) {
-        res.status(status).json({
-          error: "Gemini API authorization failed. Please verify your GEMINI_API_KEY in Settings > Secrets.",
-        });
-        return;
-      }
-      if (status === 429) {
-        res.status(429).json({
-          error: "Gemini API rate limit reached. Please try again shortly.",
-        });
-        return;
-      }
-      res.status(500).json({
-        error: "Unable to generate collaborator recommendations right now. Please try again.",
-      });
+      sendGeminiJsonError(
+        res,
+        error,
+        "Unable to generate collaborator recommendations right now. Please try again."
+      );
     }
   });
 
@@ -362,33 +412,7 @@ async function startServer() {
       res.json(result);
     } catch (error: any) {
       console.error("Gemini TTS Error:", error);
-      const status = error?.status || error?.statusCode || error?.response?.status;
-      if (
-        typeof error?.message === "string" &&
-        error.message.includes("GEMINI_API_KEY")
-      ) {
-        res.status(503).json({
-          error: "GEMINI_API_KEY is not configured. Please set it in Settings > Secrets.",
-          fallbackRecommended: true,
-        });
-        return;
-      }
-      if (status === 400 || status === 403) {
-        res.status(status).json({
-          error: "Gemini TTS authorization failed. Verify GEMINI_API_KEY permissions.",
-          fallbackRecommended: true,
-        });
-        return;
-      }
-      if (status === 429) {
-        res.status(429).json({
-          error: "Gemini TTS rate limit reached.",
-          fallbackRecommended: true,
-        });
-        return;
-      }
-      res.status(500).json({
-        error: "Unable to synthesize speech with Gemini TTS.",
+      sendGeminiJsonError(res, error, "Unable to synthesize speech with Gemini TTS.", {
         fallbackRecommended: true,
       });
     }
@@ -398,6 +422,34 @@ async function startServer() {
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
   });
+
+  // Ensure unmatched /api/* routes always return structured JSON (never HTML)
+  app.all("/api/*", (req, res) => {
+    res.status(404).json({
+      error: `API endpoint not found: ${req.method} ${req.path}`,
+      code: "API_NOT_FOUND",
+    });
+  });
+
+  // Ensure malformed JSON bodies or API middleware errors return JSON
+  app.use(
+    (
+      err: any,
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (req.path.startsWith("/api/")) {
+        console.error("API Middleware Error:", err);
+        res.status(err?.status && err.status < 500 ? err.status : 400).json({
+          error: err?.message || "Invalid API request.",
+          code: "API_REQUEST_ERROR",
+        });
+        return;
+      }
+      next(err);
+    }
+  );
 
   // OAuth Callback Route to handle redirects and notify parent iframe
   app.get(['/auth/callback', '/auth/callback/'], (req, res) => {
@@ -456,24 +508,48 @@ async function startServer() {
     `);
   });
 
-  // Integrate Vite middleware in development to handle client assets hot loading
-  if (process.env.NODE_ENV !== "production") {
+  const isCompiledServer = path.basename(process.argv[1] || "") === "server.cjs";
+  const isProduction =
+    process.env.NODE_ENV === "production" ||
+    (process.env.NODE_ENV !== "development" && isCompiledServer);
+
+  // Integrate Vite middleware in development; serve compiled static assets in production
+  if (!isProduction) {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    // Serve static files in production
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    const distPath = path.join(process.cwd(), "dist");
+    // Prevent bundled server files inside dist/ from being served statically
+    app.use((req, res, next) => {
+      if (req.path === "/server.cjs" || req.path === "/server.cjs.map") {
+        res.status(404).end();
+        return;
+      }
+      next();
+    });
+    app.use(
+      express.static(distPath, {
+        index: false,
+        maxAge: "1y",
+        setHeaders(res, filePath) {
+          if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "no-cache");
+          }
+        },
+      })
+    );
+    app.get("*", (req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Express full-stack server listening on http://localhost:${PORT}`);
+    console.log(`Express full-stack server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

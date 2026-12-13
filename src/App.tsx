@@ -68,6 +68,7 @@ import { MarkdownMessage } from './components/MarkdownMessage';
 import { useVoiceToText } from './hooks/useVoiceToText';
 import { VoiceInputStatusBar, VoiceMicButton } from './components/VoiceInputBar';
 import { useMobileViewport } from './hooks/useMobileViewport';
+import { parseApiJsonResponse } from './utils/apiResponse';
 
 const generateUuid = () => {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
@@ -1284,10 +1285,11 @@ export default function App() {
         }),
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || t('ai.networkError'));
-      }
+      const data = await parseApiJsonResponse<{
+        text?: string;
+        operations?: AiTaskOperation[];
+        pendingDelete?: PendingTaskDelete | null;
+      }>(response, t('ai.networkError'));
 
       const rawOps: AiTaskOperation[] = Array.isArray(data.operations) ? data.operations : [];
       const executedOps = await executeAiTaskOperations(rawOps);
@@ -1710,9 +1712,9 @@ export default function App() {
                         type="button"
                         onClick={() => void loadLocalWorkspaceData(false)}
                         disabled={isRefreshing}
-                        className="self-center sm:self-auto min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-xl ms-subtle hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.07] text-xs font-medium text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                        className="ms-btn-interactive self-center sm:self-auto min-h-[40px] inline-flex items-center gap-2 px-3.5 py-2 rounded-xl ms-subtle hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.07] text-xs font-medium text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                       >
-                        <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`ms-icon-interactive w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                         <span>
                           {isRefreshing ? t('dashboard.refreshing') : t('dashboard.refreshLocal')}
                         </span>
@@ -1734,7 +1736,7 @@ export default function App() {
                       />
                       <button
                         type="submit"
-                        className="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="ms-btn-interactive ms-btn-primary min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
                       >
                         {t('dashboard.askAi')}
                       </button>
@@ -1744,7 +1746,7 @@ export default function App() {
 
                 {/* 4-Column KPI Summary Strip (tabular numerals, hairline glass) */}
                 <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  <div className="ms-glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+                  <div className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
                     <div className="flex items-center justify-between gap-2 text-xs text-[var(--ms-text-secondary)]">
                       <span className="truncate">{t('dashboard.kpi.dueToday')}</span>
                       <ListTodo className="w-4 h-4 text-[var(--ms-accent-bright)] shrink-0" />
@@ -1754,7 +1756,7 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div id="stat-hours" className="ms-glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+                  <div id="stat-hours" className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
                     <div className="flex items-center justify-between gap-2 text-xs text-[var(--ms-text-secondary)]">
                       <span className="truncate">{t('dashboard.kpi.studyHours')}</span>
                       <ClockIcon className="w-4 h-4 text-sky-400 shrink-0" />
@@ -1772,7 +1774,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="ms-glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+                  <div className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
                     <div className="flex items-center justify-between gap-2 text-xs text-[var(--ms-text-secondary)]">
                       <span className="truncate">{t('dashboard.kpi.completion')}</span>
                       <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1782,7 +1784,7 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="ms-glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+                  <div className="ms-glass ms-card-interactive rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
                     <div className="flex items-center justify-between gap-2 text-xs text-[var(--ms-text-secondary)]">
                       <span className="truncate">{t('dashboard.kpi.openDeadlines')}</span>
                       <CalendarIcon className="w-4 h-4 text-amber-400 shrink-0" />
@@ -1954,7 +1956,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setActiveTab('connect')}
-                      className="w-full text-left ms-glass rounded-2xl p-4 sm:p-6 hover:border-[var(--ms-border-strong)] transition-colors space-y-2 cursor-pointer"
+                      className="w-full text-left ms-glass ms-card-interactive rounded-2xl p-4 sm:p-6 space-y-2 cursor-pointer"
                     >
                       <p className="text-xs font-medium text-[var(--ms-accent-bright)]">
                         {t('tabTitle.connect')}
@@ -2401,10 +2403,9 @@ export default function App() {
                               ? 'text-[var(--ms-accent-bright)]'
                               : 'text-[var(--ms-text-muted)]';
                         return (
-                          <motion.article
-                            layout
+                          <article
                             key={taskItem.id}
-                            className="ms-glass p-4 sm:p-6 rounded-2xl flex flex-col justify-between gap-4 sm:gap-5 hover:border-[var(--ms-border-strong)] transition-colors min-w-0"
+                            className="ms-glass ms-card-interactive p-4 sm:p-6 rounded-2xl flex flex-col justify-between gap-4 sm:gap-5 min-w-0"
                           >
                             <div className="space-y-3">
                               <div className="flex items-center justify-between gap-2">
@@ -2417,29 +2418,29 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => toggleTaskStatus(taskItem.id)}
-                                    className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center text-[var(--ms-text-muted)] hover:text-emerald-400 rounded-xl sm:rounded-lg hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                                    className="ms-btn-interactive min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center text-[var(--ms-text-muted)] hover:text-emerald-400 rounded-xl sm:rounded-lg hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.06] cursor-pointer"
                                     title={t('tasks.cycleStatus')}
                                     aria-label={t('tasks.cycleStatus')}
                                   >
-                                    <CheckCircle2 className="w-[18px] h-[18px] sm:w-4 sm:h-4" />
+                                    <CheckCircle2 className="ms-icon-interactive w-[18px] h-[18px] sm:w-4 sm:h-4" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => startEditTask(taskItem)}
-                                    className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center text-[var(--ms-text-muted)] hover:text-[var(--ms-accent-bright)] rounded-xl sm:rounded-lg hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                                    className="ms-btn-interactive min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center text-[var(--ms-text-muted)] hover:text-[var(--ms-accent-bright)] rounded-xl sm:rounded-lg hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.06] cursor-pointer"
                                     title={t('tasks.editTask')}
                                     aria-label={t('tasks.editTask')}
                                   >
-                                    <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                    <Pencil className="ms-icon-interactive w-4 h-4 sm:w-3.5 sm:h-3.5" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => deleteTask(taskItem.id)}
-                                    className="min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center text-[var(--ms-text-muted)] hover:text-rose-400 rounded-xl sm:rounded-lg hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                                    className="ms-btn-interactive min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center text-[var(--ms-text-muted)] hover:text-rose-400 rounded-xl sm:rounded-lg hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.06] cursor-pointer"
                                     title={t('tasks.deleteTask')}
                                     aria-label={t('tasks.deleteTask')}
                                   >
-                                    <Trash2 className="w-[18px] h-[18px] sm:w-4 sm:h-4" />
+                                    <Trash2 className="ms-icon-interactive w-[18px] h-[18px] sm:w-4 sm:h-4" />
                                   </button>
                                 </div>
                               </div>
@@ -2475,7 +2476,7 @@ export default function App() {
                                 </span>
                               )}
                             </div>
-                          </motion.article>
+                          </article>
                         );
                       })
                   ) : (
@@ -2599,28 +2600,28 @@ export default function App() {
                       setTimerSeconds(0);
                       setIsTimerRunning(false);
                     }}
-                    className="w-12 h-12 sm:w-11 sm:h-11 ms-subtle hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] text-[var(--ms-text-secondary)] rounded-full flex items-center justify-center transition-colors cursor-pointer"
+                    className="ms-btn-interactive w-12 h-12 sm:w-11 sm:h-11 ms-subtle hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] text-[var(--ms-text-secondary)] rounded-full flex items-center justify-center cursor-pointer"
                     title={t('timer.resetTooltip')}
                     aria-label={t('timer.resetTooltip')}
                   >
-                    <RotateCcw className="w-4 h-4" />
+                    <RotateCcw className="ms-icon-interactive w-4 h-4" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setIsTimerRunning(!isTimerRunning)}
-                    className={`w-16 h-16 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white shadow-lg transition-all active:scale-95 cursor-pointer ${
+                    className={`ms-btn-interactive w-16 h-16 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white shadow-lg cursor-pointer ${
                       isTimerRunning
                         ? 'bg-rose-600 hover:bg-rose-500'
-                        : 'bg-[#2563eb] hover:bg-[#3b82f6]'
+                        : 'ms-btn-primary bg-[#2563eb] hover:bg-[#3b82f6]'
                     }`}
                     title={t(isTimerRunning ? 'timer.pauseTooltip' : 'timer.startTooltip')}
                     aria-label={t(isTimerRunning ? 'timer.pauseTooltip' : 'timer.startTooltip')}
                   >
                     {isTimerRunning ? (
-                      <Pause className="w-6 h-6 sm:w-5 sm:h-5" />
+                      <Pause className="ms-icon-interactive w-6 h-6 sm:w-5 sm:h-5" />
                     ) : (
-                      <Play className="w-6 h-6 sm:w-5 sm:h-5 fill-current ml-0.5" />
+                      <Play className="ms-icon-interactive w-6 h-6 sm:w-5 sm:h-5 fill-current ml-0.5" />
                     )}
                   </button>
 
@@ -2631,7 +2632,7 @@ export default function App() {
                       setTimerSeconds(3);
                       showBannerNotification(t('timer.skipNotify'), 'info');
                     }}
-                    className="min-h-[44px] px-4 py-2 rounded-full ms-subtle text-xs font-medium text-[var(--ms-accent-bright)] hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                    className="ms-btn-interactive min-h-[44px] px-4 py-2 rounded-full ms-subtle text-xs font-medium text-[var(--ms-accent-bright)] hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
                   >
                     {t('timer.skip')}
                   </button>
@@ -2724,9 +2725,9 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleNewChat}
-                    className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white font-semibold text-xs transition-colors cursor-pointer"
+                    className="ms-btn-interactive ms-btn-primary flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white font-semibold text-xs cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="ms-icon-interactive w-4 h-4" />
                     <span>{t('ai.newConversation')}</span>
                   </button>
 
@@ -3349,6 +3350,7 @@ export default function App() {
                   connectedStudentIds={connectWorkspace.connectState.connectedStudentIds}
                   demoMessagesByStudentId={connectWorkspace.connectState.demoMessagesByStudentId}
                   unreadCountByStudentId={connectWorkspace.connectState.unreadCountByStudentId}
+                  typingStudentIds={connectWorkspace.typingStudentIds}
                   selectedStudentId={connectWorkspace.selectedMessageStudentId}
                   onSelectStudent={connectWorkspace.setSelectedMessageStudentId}
                   onMarkConversationRead={connectWorkspace.markConversationRead}
@@ -3854,7 +3856,7 @@ export default function App() {
                                   taskItem.status === 'completed' ? 'completed' : 'pending'
                                 );
                               }}
-                              className="w-full min-h-[48px] text-left p-3 ms-subtle hover:border-[var(--ms-border-strong)] rounded-xl flex justify-between items-center gap-3 cursor-pointer transition-colors"
+                              className="ms-card-interactive w-full min-h-[48px] text-left p-3 ms-subtle rounded-xl flex justify-between items-center gap-3 cursor-pointer"
                             >
                               <div className="min-w-0">
                                 <p className="text-sm font-medium text-[var(--ms-text)] truncate">
@@ -3864,7 +3866,7 @@ export default function App() {
                                   {taskItem.subject} · {t(`tasks.status.${taskItem.status}` as const)}
                                 </p>
                               </div>
-                              <ArrowRight className="w-4 h-4 text-[var(--ms-accent-bright)] shrink-0" />
+                              <ArrowRight className="ms-icon-nudge w-4 h-4 text-[var(--ms-accent-bright)] shrink-0" />
                             </button>
                           ))
                       ) : (

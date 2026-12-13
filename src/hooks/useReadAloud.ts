@@ -4,6 +4,7 @@ import {
   splitTextIntoSpeechChunks,
 } from '../utils/ttsChunker';
 import { useLanguage } from '../context/LanguageContext';
+import { parseApiJsonResponse } from '../utils/apiResponse';
 
 export type GeminiTtsVoice = 'Kore' | 'Zephyr' | 'Puck' | 'Charon' | 'Fenrir';
 
@@ -225,12 +226,25 @@ export function useReadAloud(onNotify?: (msg: string, type: 'success' | 'info') 
           signal,
         });
 
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data?.audioBase64) {
+        let data: { audioBase64?: string; mimeType?: string } = {};
+        try {
+          data = await parseApiJsonResponse<{ audioBase64?: string; mimeType?: string }>(
+            res,
+            'Gemini Text-to-Speech is temporarily unavailable.'
+          );
+        } catch (parseErr: any) {
           const err = new Error(
-            data?.error || 'Gemini Text-to-Speech is temporarily unavailable.'
+            parseErr?.message || 'Gemini Text-to-Speech is temporarily unavailable.'
           ) as Error & { fallbackRecommended?: boolean };
-          err.fallbackRecommended = Boolean(data?.fallbackRecommended ?? true);
+          err.fallbackRecommended = true;
+          throw err;
+        }
+
+        if (!data?.audioBase64) {
+          const err = new Error(
+            'Gemini Text-to-Speech is temporarily unavailable.'
+          ) as Error & { fallbackRecommended?: boolean };
+          err.fallbackRecommended = true;
           throw err;
         }
 

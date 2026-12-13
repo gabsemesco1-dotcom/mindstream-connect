@@ -160,14 +160,20 @@ export const AppShell: React.FC<AppShellProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                className={`ms-nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#2563eb]/15 text-[var(--ms-accent-bright)] border border-[#3b82f6]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                    : 'text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04] border border-transparent'
+                    ? 'ms-nav-item-active bg-[#2563eb]/15 text-[var(--ms-accent-bright)] border border-[#3b82f6]/35'
+                    : 'text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05] border border-transparent'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon className="w-4 h-4 shrink-0" />
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="w-1 h-4 rounded-full bg-[#3b82f6] shadow-[0_0_8px_rgba(59,130,246,0.7)] -ml-1.5 shrink-0"
+                    />
+                  )}
+                  <Icon className="ms-icon-interactive w-4 h-4 shrink-0" />
                   <span className="truncate">{t(item.labelKey)}</span>
                 </span>
                 {showUnreadBadge && (
@@ -188,7 +194,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('profile')}
-            className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.04] transition-colors text-left cursor-pointer"
+            className="ms-nav-item w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05] text-left cursor-pointer border border-transparent"
           >
             <div className="w-9 h-9 rounded-full overflow-hidden border border-[var(--ms-border-strong)] bg-[#0b1638] flex items-center justify-center shrink-0">
               {currentUser?.avatarUrl ? (
@@ -214,18 +220,18 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={onToggleDarkMode}
-              className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg ms-subtle text-xs font-medium text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] transition-colors cursor-pointer whitespace-nowrap min-w-0"
+              className="ms-btn-interactive flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg ms-subtle text-xs font-medium text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] cursor-pointer whitespace-nowrap min-w-0"
               title={darkMode ? t('shell.switchToLight') : t('shell.switchToDark')}
             >
-              {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400 shrink-0" /> : <Moon className="w-3.5 h-3.5 shrink-0" />}
+              {darkMode ? <Sun className="ms-icon-interactive w-3.5 h-3.5 text-amber-400 shrink-0" /> : <Moon className="ms-icon-interactive w-3.5 h-3.5 shrink-0" />}
               <span className="truncate">{darkMode ? t('shell.light') : t('shell.dark')}</span>
             </button>
             <button
               type="button"
               onClick={onSignOut}
-              className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg ms-subtle text-xs font-medium text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer whitespace-nowrap min-w-0"
+              className="ms-btn-interactive flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg ms-subtle text-xs font-medium text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer whitespace-nowrap min-w-0"
             >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <LogOut className="ms-icon-interactive w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{t('shell.signOut')}</span>
             </button>
           </div>
@@ -380,20 +386,20 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="h-10 min-w-[40px] px-2.5 sm:px-3 rounded-xl ms-subtle hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.07] text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] transition-colors flex items-center justify-center gap-2 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
+              className="ms-btn-interactive h-10 min-w-[40px] px-2.5 sm:px-3 rounded-xl ms-subtle hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.07] text-[var(--ms-text-secondary)] hover:text-[var(--ms-text)] flex items-center justify-center gap-2 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
               title={t('shell.searchTooltip')}
               aria-label={t('common.search')}
             >
-              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <Search className="ms-icon-interactive w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">{t('common.search')}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenNewTask}
-              className="h-10 px-3 sm:px-4 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all active:scale-[0.98] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="ms-btn-interactive ms-btn-primary h-10 px-3 sm:px-4 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <Plus className="ms-icon-interactive w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span>{t('shell.newTask')}</span>
             </button>
           </div>
@@ -570,14 +576,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={navItem.id}
                   type="button"
                   onClick={() => onSelectTab(navItem.id)}
-                  className={`min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-xl transition-colors cursor-pointer relative ${
+                  className={`ms-btn-interactive min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-xl cursor-pointer relative ${
                     isActive
                       ? 'text-[var(--ms-accent-bright)] bg-[#2563eb]/15'
                       : 'text-[var(--ms-text-muted)] hover:text-[var(--ms-text)]'
                   }`}
                 >
                   <div className="relative flex items-center justify-center">
-                    <Icon className="w-[18px] h-[18px] shrink-0" />
+                    <Icon className="ms-icon-interactive w-[18px] h-[18px] shrink-0" />
                     {showUnread && (
                       <span
                         aria-label={t('shell.unreadMessagesAria', { count: unreadMessagesCount })}
@@ -599,13 +605,13 @@ export const AppShell: React.FC<AppShellProps> = ({
               onClick={handleOpenMoreMenu}
               aria-expanded={isMoreMenuOpen}
               aria-label={t('nav.moreAria')}
-              className={`min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-xl transition-colors cursor-pointer ${
+              className={`ms-btn-interactive min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-xl cursor-pointer ${
                 isMoreTabActive
                   ? 'text-[var(--ms-accent-bright)] bg-[#2563eb]/15'
                   : 'text-[var(--ms-text-muted)] hover:text-[var(--ms-text)]'
               }`}
             >
-              <MoreHorizontal className="w-[18px] h-[18px] shrink-0" />
+              <MoreHorizontal className="ms-icon-interactive w-[18px] h-[18px] shrink-0" />
               <span className="text-[10px] font-medium leading-none truncate max-w-full">
                 {t('nav.more')}
               </span>

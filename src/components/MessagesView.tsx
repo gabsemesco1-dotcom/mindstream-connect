@@ -22,6 +22,7 @@ interface MessagesViewProps {
   connectedStudentIds: string[];
   demoMessagesByStudentId: Record<string, DemoDirectMessage[]>;
   unreadCountByStudentId: Record<string, number>;
+  typingStudentIds?: Record<string, boolean>;
   selectedStudentId: string | null;
   onSelectStudent: (studentId: string | null) => void;
   onMarkConversationRead: (studentId: string) => void;
@@ -55,6 +56,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   connectedStudentIds,
   demoMessagesByStudentId,
   unreadCountByStudentId,
+  typingStudentIds = {},
   selectedStudentId,
   onSelectStudent,
   onMarkConversationRead,
@@ -159,11 +161,15 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     setMessageDraft('');
   }, [selectedStudentId]);
 
-  // Auto-scroll to latest message when thread opens or grows
+  const isActiveStudentTyping = Boolean(
+    activeEntry && typingStudentIds[activeEntry.student.id]
+  );
+
+  // Auto-scroll to latest message or typing indicator when thread opens or grows
   const activeMessageCount = activeEntry?.messages.length || 0;
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [selectedStudentId, activeMessageCount]);
+  }, [selectedStudentId, activeMessageCount, isActiveStudentTyping]);
 
   const handleOpenConversation = (studentId: string) => {
     onSelectStudent(studentId);
@@ -251,20 +257,23 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
               filteredEntries.map((entry) => {
                 const { student, lastMessage, unreadCount, isConnected } = entry;
                 const isSelected = activeEntry?.student.id === student.id;
-                const previewText = lastMessage
-                  ? `${lastMessage.sender === 'user' ? t('messages.youPrefix') : ''}${lastMessage.text}`
-                  : isConnected
-                    ? t('messages.startPrompt')
-                    : t('messages.readOnlyArchive');
+                const isEntryTyping = Boolean(typingStudentIds[student.id]);
+                const previewText = isEntryTyping
+                  ? t('messages.typingStatus', { name: student.name.split(' ')[0] })
+                  : lastMessage
+                    ? `${lastMessage.sender === 'user' ? t('messages.youPrefix') : ''}${lastMessage.text}`
+                    : isConnected
+                      ? t('messages.startPrompt')
+                      : t('messages.readOnlyArchive');
 
                 return (
                   <button
                     key={student.id}
                     type="button"
                     onClick={() => handleOpenConversation(student.id)}
-                    className={`w-full min-h-[64px] text-left p-3 rounded-2xl flex items-start gap-3 transition-all cursor-pointer border ${
+                    className={`ms-nav-item w-full min-h-[64px] text-left p-3 rounded-2xl flex items-start gap-3 cursor-pointer border ${
                       isSelected
-                        ? 'bg-[#2563eb]/15 border-[#3b82f6]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                        ? 'ms-nav-item-active bg-[#2563eb]/15 border-[#3b82f6]/35'
                         : 'border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
                     }`}
                   >
@@ -301,9 +310,11 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <p
                           className={`text-xs truncate ${
-                            unreadCount > 0
-                              ? 'text-[var(--ms-text)] font-medium'
-                              : 'text-[var(--ms-text-muted)]'
+                            isEntryTyping
+                              ? 'text-[var(--ms-accent-bright)] font-medium'
+                              : unreadCount > 0
+                                ? 'text-[var(--ms-text)] font-medium'
+                                : 'text-[var(--ms-text-muted)]'
                           }`}
                         >
                           {previewText}
@@ -490,6 +501,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                               <span className="text-[10px] text-[var(--ms-text-muted)]">
                                 {t('messages.sampleDemoTag')}
                               </span>
+                            ) : !isUser ? (
+                              <span className="text-[10px] text-[var(--ms-text-muted)]">
+                                {t('messages.simulatedReplyTag')}
+                              </span>
                             ) : (
                               <span className="text-[10px] text-[var(--ms-text-muted)]">
                                 {t('messages.sentLocallyTag')}
@@ -498,7 +513,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                           </div>
 
                           <div
-                            className={`px-4 py-3 rounded-2xl text-sm leading-relaxed break-words ${
+                            className={`ms-panel-enter px-4 py-3 rounded-2xl text-sm leading-relaxed break-words ${
                               isUser
                                 ? 'bg-[#2563eb] text-white rounded-tr-sm shadow-[0_4px_16px_rgba(37,99,235,0.22)]'
                                 : 'ms-subtle border border-[var(--ms-border)] text-[var(--ms-text)] rounded-tl-sm'
@@ -516,6 +531,36 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                         </div>
                       );
                     })}
+
+                    {isActiveStudentTyping && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        aria-label={t('messages.typingAria', { name: activeEntry.student.name })}
+                        className="ms-panel-enter flex flex-col max-w-[85%] md:max-w-[75%] mr-auto items-start"
+                      >
+                        <div className="flex items-center gap-2 mb-1 px-1 text-[11px]">
+                          <span className="font-semibold text-[var(--ms-text-secondary)]">
+                            {activeEntry.student.name}
+                          </span>
+                          <span className="text-[10px] text-[var(--ms-text-muted)]">
+                            {t('messages.simulatedReplyTag')}
+                          </span>
+                        </div>
+                        <div className="ms-subtle border border-[var(--ms-border)] rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2.5">
+                          <span className="flex items-center gap-1" aria-hidden="true">
+                            <span className="ms-typing-dot w-1.5 h-1.5 rounded-full bg-[var(--ms-accent-bright)]" />
+                            <span className="ms-typing-dot w-1.5 h-1.5 rounded-full bg-[var(--ms-accent-bright)]" />
+                            <span className="ms-typing-dot w-1.5 h-1.5 rounded-full bg-[var(--ms-accent-bright)]" />
+                          </span>
+                          <span className="text-xs text-[var(--ms-text-muted)]">
+                            {t('messages.typingStatus', {
+                              name: activeEntry.student.name.split(' ')[0],
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                     <div ref={messagesEndRef} />
                   </div>
                 ) : (
@@ -606,9 +651,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                         type="submit"
                         disabled={!messageDraft.trim()}
                         aria-label={t('common.send')}
-                        className="bg-[#2563eb] hover:bg-[#3b82f6] disabled:opacity-40 text-white min-w-[42px] min-h-[42px] px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                        className="ms-btn-interactive ms-btn-primary bg-[#2563eb] hover:bg-[#3b82f6] disabled:opacity-40 text-white min-w-[42px] min-h-[42px] px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                       >
-                        <Send className="w-3.5 h-3.5" />
+                        <Send className="ms-icon-interactive w-3.5 h-3.5" />
                         <span className="hidden sm:inline">{t('common.send')}</span>
                       </button>
                     </form>

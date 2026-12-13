@@ -16,7 +16,7 @@
 - [Gemini-Powered Student Matchmaker](#gemini-powered-student-matchmaker)
 - [Local Demo Authentication & `localStorage` Persistence](#local-demo-authentication--localstorage-persistence)
 - [Installation & Local Development](#installation--local-development)
-- [Environment Variables & Securing `GEMINI_API_KEY`](#environment-variables--securing-gemini_api_key)
+- [Environment Variables & Securing `MINDSTREAM_GEMINI_KEY`](#environment-variables--securing-mindstream_gemini_key)
 - [Known Prototype Limitations](#known-prototype-limitations)
 - [Credits & Project Information](#credits--project-information)
 
@@ -57,9 +57,9 @@ To keep code review transparent, the table below separates capabilities backed b
 
 | Feature | Execution Mode | Backing Implementation |
 | --- | --- | --- |
-| **AI Companion Chat & Study Q&A** | **Real Google Gemini API** | Server-side `POST /api/gemini/chat` (`gemini-2.5-flash`) |
+| **AI Companion Chat & Study Q&A** | **Real Google Gemini API** | Server-side `POST /api/gemini/chat` (`gemini-4-hydrogen`) |
 | **AI Task Function Calling** (`list`, `organize`, `create`, `update`, `complete`, `delete`) | **Real Gemini Tool Decisions** + **Local State Execution** | Gemini selects and invokes tool declarations on Express; validated operations return to the React client and update `localStorage` |
-| **AI Collaborator Matchmaker** | **Real Google Gemini API** | Server-side `POST /api/gemini/recommend-students` (`gemini-2.5-flash` structured JSON output) |
+| **AI Collaborator Matchmaker** | **Real Google Gemini API** | Server-side `POST /api/gemini/recommend-students` (`gemini-4-hydrogen` structured JSON output) |
 | **Neural Read Aloud (TTS)** | **Real Google Gemini API** (with browser fallback) | Server-side `POST /api/gemini/tts` (`gemini-3.8-flash-lite-tts`), falling back to browser `window.speechSynthesis` if unavailable |
 | **Voice-to-Text Dictation** | **Browser Native API** (no Gemini) | Client-side Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) |
 | **User Accounts & Login** | **Locally Simulated** | Client-side `AuthContext` storing SHA-256 hashed demo/local credentials in `localStorage` / `sessionStorage` |
@@ -71,14 +71,14 @@ To keep code review transparent, the table below separates capabilities backed b
 
 ## How Google Gemini API Is Integrated
 
-All Google Gemini calls run exclusively on the Node.js / Express backend (`server.ts`, `server/taskTools.ts`, `server/connectRecommender.ts`, `server/tts.ts`) using the official `@google/genai` SDK (`^3.9.0`). The API key is read from `process.env.GEMINI_API_KEY` on the server and is never bundled into or exposed to the frontend.
+All Google Gemini calls run exclusively on the Node.js / Express backend (`server.ts`, `server/taskTools.ts`, `server/connectRecommender.ts`, `server/tts.ts`) using the official `@google/genai` SDK (`^3.9.0`). The API key is read from `process.env.MINDSTREAM_GEMINI_KEY` on the server and is never bundled into or exposed to the frontend.
 
 ### Backend API Endpoints
 
 | Method & Route | Model Used | Purpose & Key Configuration |
 | --- | --- | --- |
-| `POST /api/gemini/chat` | `gemini-2.5-flash` | Conversational Study Companion with `temperature: 0.3`, current local date awareness, up to 5 sequential function-calling rounds, and automatic retry (up to 3 retries, 2s delay) on `503` transient errors. |
-| `POST /api/gemini/recommend-students` | `gemini-2.5-flash` | Structured JSON peer recommendations (`responseMimeType: "application/json"` with strict `responseSchema`) matching the user against normalized `DEMO_STUDENTS` profiles. |
+| `POST /api/gemini/chat` | `gemini-4-hydrogen` | Conversational Study Companion with current local date awareness, up to 5 sequential function-calling rounds, and automatic retry (up to 3 retries, 2s delay) on `503` transient errors. |
+| `POST /api/gemini/recommend-students` | `gemini-4-hydrogen` | Structured JSON peer recommendations (`responseMimeType: "application/json"` with strict `responseSchema`) matching the user against normalized `DEMO_STUDENTS` profiles. |
 | `POST /api/gemini/tts` | `gemini-3.8-flash-lite-tts` | Converts text chunks (up to 2,500 characters per request) into base64 audio via `v1beta` `responseModalities: ["AUDIO"]` and `prebuiltVoiceConfig`. |
 | `GET /api/health` | — | Simple server health check returning `{ "status": "ok" }`. |
 
@@ -86,7 +86,7 @@ All Google Gemini calls run exclusively on the Node.js / Express backend (`serve
 
 ## Technical Architecture Overview
 
-MindStream Connect runs as a unified Node.js/Express application on port `3000`:
+MindStream Connect runs as a unified Node.js/Express application binding to `0.0.0.0` on `process.env.PORT` (defaulting to `3000` locally, `8080` in Cloud Run via `Dockerfile`):
 
 ```text
 +-------------------------------------------------------------------+
@@ -99,25 +99,25 @@ MindStream Connect runs as a unified Node.js/Express application on port `3000`:
                     HTTP JSON (/api/gemini/*)
                                 |
 +-------------------------------v-----------------------------------+
-|                   Express Server (server.ts :3000)                |
+|                   Express Server (server.ts :PORT)                |
 |                                                                   |
 |  - Dev: Vite middlewareMode       - Prod: Static dist/ + SPA      |
 |  - POST /api/gemini/chat          -> server/taskTools.ts          |
 |  - POST /api/gemini/recommend-students -> server/connectRecommender.ts
 |  - POST /api/gemini/tts           -> server/tts.ts                |
-|  - Reads process.env.GEMINI_API_KEY (never exposed to browser)    |
+|  - Reads process.env.MINDSTREAM_GEMINI_KEY (never exposed to browser)|
 +-------------------------------+-----------------------------------+
                                 |
                    @google/genai SDK (HTTPS)
                                 |
 +-------------------------------v-----------------------------------+
 |                        Google Gemini API                          |
-|      gemini-2.5-flash        |        gemini-3.8-flash-lite-tts   |
+|      gemini-4-hydrogen       |        gemini-3.8-flash-lite-tts   |
 +-------------------------------------------------------------------+
 ```
 
-- **Development Mode (`NODE_ENV !== "production"`)**: `server.ts` creates a Vite dev server in `middlewareMode: true` and attaches it directly to Express after API routes.
-- **Production Mode (`NODE_ENV === "production"`)**: Express serves compiled static assets from `dist/` with an SPA fallback to `dist/index.html`.
+- **Development Mode (`NODE_ENV !== "production"`)**: `server.ts` dynamically loads Vite in `middlewareMode: true` and attaches it directly to Express after API routes.
+- **Production Mode (`NODE_ENV === "production"` or running `dist/server.cjs`)**: Express serves compiled static assets from `dist/` with an SPA fallback to `dist/index.html`, blocks direct `/server.cjs*` downloads, and routes `/api/*` exclusively to backend handlers. A multi-stage `Dockerfile` is included for Cloud Run deployments.
 - **Database Note**: `@supabase/supabase-js` is listed in `package.json` dependencies from earlier scaffolding, while `src/lib/supabase.ts` explicitly sets `isSupabaseConfigured = false` and `supabase = null` so the application runs completely self-contained with zero external database setup.
 
 ---
@@ -220,7 +220,7 @@ Authentication in `src/context/AuthContext.tsx` operates entirely locally in the
 
 3. **Add your Gemini API key to `.env`**:
    ```env
-   GEMINI_API_KEY="your-actual-gemini-api-key"
+   MINDSTREAM_GEMINI_KEY="your-actual-gemini-api-key"
    APP_URL="http://localhost:3000"
    NODE_ENV="development"
    ```
@@ -246,19 +246,20 @@ NODE_ENV=production npm start
 
 ---
 
-## Environment Variables & Securing `GEMINI_API_KEY`
+## Environment Variables & Securing `MINDSTREAM_GEMINI_KEY`
 
 `.env.example` contains variable names and safe placeholders only:
 
 | Variable | Required | Where Used | Purpose |
 | --- | --- | --- | --- |
-| `GEMINI_API_KEY` | **Yes** (for AI Chat, Matchmaker, and Gemini TTS) | Server only (`server.ts`, `server/tts.ts`) | Authenticates server-side requests via `@google/genai`. |
+| `MINDSTREAM_GEMINI_KEY` | **Yes** (for AI Chat, Matchmaker, and Gemini TTS) | Server only (`server.ts`, `server/tts.ts`) | Authenticates server-side requests via `@google/genai`. |
 | `APP_URL` | Optional | Runtime configuration | Public base URL when deployed behind a proxy or hosted domain. |
 | `NODE_ENV` | Optional | Server only (`server.ts`) | Switches between Vite dev middleware and static `dist/` serving (`production`). |
+| `PORT` | Optional | Server only (`server.ts`) | HTTP port to bind on `0.0.0.0` (defaults to `3000` locally; set automatically by Cloud Run). |
 
 ### Security Practices
 
-- **Keep `GEMINI_API_KEY` server-side**: Never prefix it with `VITE_` and never reference it in `src/` files or `vite.config.ts` `define` blocks. Vite exposes any `VITE_*` variable to browser bundles.
+- **Keep `MINDSTREAM_GEMINI_KEY` server-side**: Never prefix it with `VITE_` and never reference it in `src/` files or `vite.config.ts` `define` blocks. Vite exposes any `VITE_*` variable to browser bundles.
 - **Never commit `.env`**: `.gitignore` excludes `.env`, `.env.*`, and `.env*.local` while keeping `.env.example` tracked. Verify `git status` before pushing.
 - **No external client secrets**: Because external database and OAuth flows are disabled in demo mode, no database credentials or OAuth client secrets are needed or stored in the repository.
 
@@ -272,7 +273,7 @@ NODE_ENV=production npm start
 - **Local Demo Authentication**: `AuthContext` performs client-side SHA-256 hashing in `localStorage` solely to demonstrate user separation and login flows locally. It is not a production identity provider and should not be used to protect sensitive user data in multi-user deployments.
 - **Browser Speech API Variance**: Voice-to-Text (`useVoiceToText`) and fallback speech synthesis depend on browser support for `SpeechRecognition` / `window.speechSynthesis` and microphone permissions.
 - **Unused Scaffolding Dependency**: `@supabase/supabase-js` remains in `package.json` while `src/lib/supabase.ts` exports a disabled stub (`supabase = null`).
-- **No Automated Rate Limiting on `/api/gemini/*`**: Express endpoints validate payloads and reject missing keys cleanly, but public multi-user hosting should add authentication middleware and per-IP rate limiting before exposing a shared `GEMINI_API_KEY`.
+- **No Automated Rate Limiting on `/api/gemini/*`**: Express endpoints validate payloads and reject missing keys cleanly, but public multi-user hosting should add authentication middleware and per-IP rate limiting before exposing a shared `MINDSTREAM_GEMINI_KEY`.
 
 ---
 
