@@ -1,0 +1,8 @@
+{
+  "name": "Remix MindStream Connect",
+  "description": "An intelligent student productivity dashboard featuring calendars, exam checklists, task planners, a server-side AI Study Assistant powered by Gemini and a Platform where students connect from around the world",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
